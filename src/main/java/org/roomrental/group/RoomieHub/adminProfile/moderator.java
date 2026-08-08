@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.NoSuchElementException;
+
 @RequestMapping
 @RestController("/Moderator")
 public class moderator {
@@ -38,8 +40,7 @@ public class moderator {
     // GET BY ID
     @GetMapping("/{id}")
     public ResponseEntity<RoomResponseDTO> findById(@PathVariable Long id) {
-        Room room = roomService.findById(id)
-                .orElseThrow(() -> new RuntimeException("Room not found with id: " + id));
+        Room room = roomService.findById(id);
         RoomResponseDTO dto = roomMapper.toDTO(room);
         return ResponseEntity.ok(dto);
     }

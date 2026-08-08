@@ -41,8 +41,7 @@ public class RoomController {
     // GET BY ID
     @GetMapping("/{id}")
     public ResponseEntity<RoomResponseDTO> findById(@PathVariable Long id) {
-        Room room = roomService.findById(id)
-                .orElseThrow(() -> new RuntimeException("Room not found with id: " + id));
+        Room room = roomService.findById(id);
         RoomResponseDTO dto = roomMapper.toDTO(room);
         return ResponseEntity.ok(dto);
     }

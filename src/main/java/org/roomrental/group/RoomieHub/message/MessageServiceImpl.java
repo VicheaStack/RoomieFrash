@@ -1,8 +1,11 @@
 package org.roomrental.group.RoomieHub.message;
 
+import org.roomrental.group.RoomieHub.exception.ResourceNotFoundException;
 import org.roomrental.group.RoomieHub.user.User;
 import org.roomrental.group.RoomieHub.user.UserRepository;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -22,10 +25,10 @@ public class MessageServiceImpl implements MessageService {
     public Message sendMessage(Long conversationId, Long senderId, String text) {
 
         Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new RuntimeException("Conversation not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Conversation not found"));
 
         User sender = userRepository.findById(senderId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         // Determine receiver: if sender is renter, receiver is owner; if sender is owner, receiver is renter
         User receiver;
@@ -46,6 +49,8 @@ public class MessageServiceImpl implements MessageService {
         return messageRepository.save(message);
     }
 
+    @Cacheable(value = "message.id", key = "#id")
+    @Transactional(readOnly = true)
     public List<Message> getMessages(Long conversationId) {
         return messageRepository
                 .findByConversationConversationIdOrderByCreatedAtAsc(conversationId);

@@ -1,12 +1,14 @@
 package org.roomrental.group.RoomieHub.booking;
 
 import lombok.extern.slf4j.Slf4j;
-import org.roomrental.group.RoomieHub.exception.AppException;
+import org.roomrental.group.RoomieHub.exception.ResourceNotFoundException;
 import org.roomrental.group.RoomieHub.room.Room;
 import org.roomrental.group.RoomieHub.user.User;
 import org.roomrental.group.RoomieHub.user.UserRole;
 import org.roomrental.group.RoomieHub.room.RoomRepository;
 import org.roomrental.group.RoomieHub.user.UserRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.NoSuchElementException;
 
 @Service
 @Slf4j
@@ -37,26 +40,34 @@ public class BookingServiceImpl implements BookingService {
 
         // 1. Validate renter exists and is a TENANT
         User renter = userRepository.findById(renterId)
-                .orElseThrow(() -> new RuntimeException("Renter not found with id: " + renterId));
+                .orElseThrow(() -> new ResourceNotFoundException("Renter not found with id: " + renterId));
 
         if (renter.getRole() != UserRole.RENTER) {
-            throw AppException.of("Only tenants can book rooms. User " + renterId + " is a " + renter.getRole());
+            throw new IllegalArgumentException("Only tenants can book rooms. User " + renterId + " is a " + renter.getRole());
         }
 
         // 2. Validate room exists and is AVAILABLE
         Room room = roomRepository.findById(roomId)
-                .orElseThrow(() -> new RuntimeException("Room not found with id: " + roomId));
+                .orElseThrow(() -> new ResourceNotFoundException("Room not found with id: " + roomId));
 
         if (!"AVAILABLE".equals(room.getStatus().name())) {
-            throw AppException.of("Room " + roomId + " is not available. Status: " + room.getStatus());
+            throw new ResourceNotFoundException("Room " + roomId + " is not available. Status: " + room.getStatus());
         }
 
         // 3. Validate dates
         if (booking.getEndDate().isBefore(booking.getStartDate())) {
-            throw AppException.of("End date must be after start date");
+            throw new IllegalArgumentException("End date must be after start date");
         }
         if (booking.getStartDate().isBefore(LocalDate.now())) {
-            throw AppException.of("Start date cannot be in the past");
+            throw new IllegalArgumentException("Start date cannot be in the past");
+        }
+
+        boolean isOverlapping = bookingRepository.existsOverlappingBooking(
+                roomId, booking.getStartDate(),
+                booking.getEndDate());
+
+        if(isOverlapping) {
+            throw new IllegalArgumentException("Room is already booked for the selected dates");
         }
 
         // 4. Calculate nights and total amount
@@ -78,10 +89,12 @@ public class BookingServiceImpl implements BookingService {
         return saved;
     }
 
+    @CacheEvict(value = "booking.id", key = "#id")
+    @Transactional(readOnly = true)
     @Override
     public Booking update(Booking booking, Long id) {
         Booking update = bookingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Booking not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
 
         if (booking.getStartDate() != null) {
             update.setStartDate(booking.getStartDate());
@@ -108,11 +121,12 @@ public class BookingServiceImpl implements BookingService {
         return saved;
     }
 
+    @Cacheable(value = "rooms", key = "#id")
     @Transactional(readOnly = true)
     @Override
     public Booking findById(Long id) {
         return bookingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Booking not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -122,10 +136,11 @@ public class BookingServiceImpl implements BookingService {
         return bookingRepository.findAll(pageable);
     }
 
+    @CacheEvict(value = "booking.id", key = "#id")
     @Override
     public void deleteById(Long id) {
         if (!bookingRepository.existsById(id)) {
-            throw AppException.of("Booking not found with id: " + id);
+            throw new ResourceNotFoundException("Booking not found with id: " + id);
         }
         bookingRepository.deleteById(id);
         log.info("Booking deleted: {}", id);

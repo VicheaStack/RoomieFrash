@@ -1,12 +1,14 @@
 package org.roomrental.group.RoomieHub.user;
 
 import lombok.extern.slf4j.Slf4j;
-import org.roomrental.group.RoomieHub.exception.AppException;
-import org.roomrental.group.RoomieHub.room.RoomRepository;
+import org.roomrental.group.RoomieHub.exception.ResourceNotFoundException;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @Transactional
@@ -16,11 +18,11 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
 
-    public UserServiceImpl(RoomRepository roomRepository,
-                           UserRepository userRepository) {
+    public UserServiceImpl(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public User create(User user, UserRole role) {
         if (user.getPassword() == null || user.getPassword().isBlank()) {
@@ -30,11 +32,11 @@ public class UserServiceImpl implements UserService {
         user.setRole(role);
 
         if(userRepository.existsByEmail(user.getEmail())){
-            throw AppException.of("User with email " + user.getEmail() + " already exists");
+            throw new IllegalArgumentException("User with email " + user.getEmail() + " already exists");
         }
 
         if(userRepository.existsByPhoneNumber(user.getPhoneNumber())){
-            throw AppException.of("User with phone number " + user.getPhoneNumber() + " already exists");
+            throw new IllegalArgumentException("User with phone number " + user.getPhoneNumber() + " already exists");
         }
 
         User save = userRepository.save(user);
@@ -65,7 +67,6 @@ public class UserServiceImpl implements UserService {
             return userRepository.save(user);
         }
 
-        // 3. Brand new OAuth user
         User newUser = new User();
         newUser.setEmail(email);
         newUser.setProvider(registrationId);
@@ -95,11 +96,12 @@ public class UserServiceImpl implements UserService {
         return userRepository.save(user);
     }
 
+    @CacheEvict(value = "user.id", key = "#id")
     @Transactional
     @Override
     public User updateUser(Long id, User user) {
         User update = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User with id " + id + " not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User with id " + id + " not found"));
 
         update.setFirstName(user.getFirstName());
         update.setLastName(user.getLastName());
@@ -113,20 +115,24 @@ public class UserServiceImpl implements UserService {
         return save;
     }
 
+    @Cacheable(value = "user.id", key = "#id")
     @Transactional(readOnly = true)
     @Override
     public User findById(Long id) {
         return userRepository.findById(id)
-                        .orElseThrow(() -> new RuntimeException("User with id " + id + " not found"));
+                        .orElseThrow(() -> new ResourceNotFoundException("User with id " + id + " not found"));
     }
 
+    @CacheEvict(value = "user.id", key = "#id")
     @Transactional
     @Override
     public void deleteById(Long id) {
-        if(!userRepository.existsById(id)){
-            throw AppException.of("User with id " + id + " not found");
-        }
+        User user = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User with id " + id + " not found"));
+
+        userRepository.delete(user);
+
         log.debug("User deleted: {}", id);
-        userRepository.deleteById(id);
     }
 }

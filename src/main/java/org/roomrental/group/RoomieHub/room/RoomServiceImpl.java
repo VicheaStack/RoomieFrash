@@ -1,17 +1,15 @@
 package org.roomrental.group.RoomieHub.room;
 
 import lombok.extern.slf4j.Slf4j;
-import org.roomrental.group.RoomieHub.booking.BookingRepository;
-import org.roomrental.group.RoomieHub.exception.AppException;
+import org.roomrental.group.RoomieHub.exception.ResourceNotFoundException;
 import org.roomrental.group.RoomieHub.user.User;
-import org.roomrental.group.RoomieHub.user.UserRole;
 import org.roomrental.group.RoomieHub.user.UserRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Optional;
 
 @Transactional
 @Service
@@ -20,29 +18,23 @@ public class RoomServiceImpl implements RoomService {
 
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
-    private final BookingRepository bookingRepository;
 
-    public RoomServiceImpl(RoomRepository roomRepository,
-                           UserRepository userRepository, BookingRepository bookingRepository) {
+    public RoomServiceImpl(RoomRepository roomRepository, UserRepository userRepository) {
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
-        this.bookingRepository = bookingRepository;
     }
 
-    // RoomServiceImpl.java
+    @CacheEvict(value = "rooms", allEntries = true)
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Room create(Room room, Long ownerId) {
         User owner = userRepository.findById(ownerId)
-                .orElseThrow(() -> new RuntimeException("Owner not found with id: " + ownerId));
-
-        if (owner.getRole() != UserRole.OWNER) {
-            throw AppException.of("User with id " + ownerId + " is not an owner. Only owners can create rooms.");
-        }
+                .orElseThrow(() -> new ResourceNotFoundException("Owner not found with id: " + ownerId));
 
         room.setOwner(owner);
 
         if (roomRepository.existsByOwnerAndTitle(owner, room.getTitle())) {
-            throw AppException.of("Room already exists with this title for owner: " + room.getTitle());
+            throw new IllegalArgumentException("Room already exists with this title for owner: " + room.getTitle());
         }
 
         Room saved = roomRepository.save(room);
@@ -50,11 +42,12 @@ public class RoomServiceImpl implements RoomService {
         return saved;
     }
 
+    @CacheEvict(value = "rooms", key = "#id")
     @Transactional
     @Override
     public Room update(Long id, Room room) {
         Room check = roomRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Room not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Room not found: " + id));
 
         check.setTitle(room.getTitle());
         check.setDescription(room.getDescription());
@@ -71,15 +64,12 @@ public class RoomServiceImpl implements RoomService {
         return save;
     }
 
+    @Cacheable(value = "rooms", key = "#id")
     @Transactional(readOnly = true)
     @Override
-    public Optional<Room> findById(Long id) {
-        Optional<Room> byId = roomRepository.findById(id);
-        if(byId.isEmpty()) {
-            throw  new RuntimeException("Room not found: " + id);
-        }
-        log.info("Room not found: {}", byId.get());
-        return byId;
+    public Room findById(Long id) {
+        return roomRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Room not found! " + id));
     }
 
     @Transactional(readOnly = true)
@@ -89,18 +79,14 @@ public class RoomServiceImpl implements RoomService {
         return roomRepository.findAll(pageable);
     }
 
+    @CacheEvict(value = "rooms", key = "#id")
     @Transactional
     @Override
     public void deleteById(Long id) {
-        if(!roomRepository.existsById(id)) {
-            throw AppException.of("Room already booking: " + id);
-        }
+        Room room = roomRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Room not found with id: " + id));
 
-        if (bookingRepository.existsActiveBookingByRoomId(id)) {
-            throw AppException.of("Room already booking: " + id);
-        }
-
-        log.info("Room already delete");
-        roomRepository.deleteById(id);
+        roomRepository.delete(room);
+        log.info("Room with ID: {} successfully deleted", id);
     }
 }
