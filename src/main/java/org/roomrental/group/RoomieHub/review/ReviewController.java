@@ -58,9 +58,9 @@ public class ReviewController {
     }
 
     // DELETE
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteById(@PathVariable Long id) {
-        reviewService.deleteById(id);
-        return ResponseEntity.noContent().build();
-    }
+//    @DeleteMapping("/{id}")
+//    public ResponseEntity<Void> deleteById(@PathVariable Long id) {
+//        reviewService.deleteById(id);
+//        return ResponseEntity.noContent().build();
+//    }
 }

@@ -1,12 +1,12 @@
 package org.roomrental.group.RoomieHub.storage;
 
 import com.cloudinary.Cloudinary;
-import org.roomrental.group.RoomieHub.exception.AppException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 @Service
 public class CloudinaryService {
@@ -40,7 +40,7 @@ public class CloudinaryService {
         } catch (Exception e) {
             System.out.println("Cloudinary Error: " + e.getMessage());
             e.printStackTrace();
-            throw AppException.of("Image upload failed: " + e.getMessage());
+            throw new NoSuchElementException("Image upload failed: " + e.getMessage());
         }
     }
 }

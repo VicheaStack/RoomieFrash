@@ -1,11 +1,16 @@
 package org.roomrental.group.RoomieHub.adminProfile;
 
 import lombok.extern.slf4j.Slf4j;
-import org.roomrental.group.RoomieHub.exception.AppException;
+import org.hibernate.annotations.Cache;
+import org.roomrental.group.RoomieHub.exception.ResourceNotFoundException;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.NoSuchElementException;
 
 @Service
 @Slf4j
@@ -30,12 +35,13 @@ public class AdminProfileServiceImpl implements AdminProfileService {
         return save;
     }
 
+    @CacheEvict(value = "adminProfile.id", key = "#id")
     @Transactional
     @Override
     public AdminProfile update(AdminProfile adminProfile, Long id) {
 
         AdminProfile profile = adminProfileRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Profile already exist: " + adminProfile.getUser()));
+                .orElseThrow(() -> new ResourceNotFoundException("Profile already exist: " + adminProfile.getUser()));
 
         adminProfile.setUsername(profile.getUsername());
 
@@ -44,11 +50,12 @@ public class AdminProfileServiceImpl implements AdminProfileService {
         return save;
     }
 
+    @Cacheable(value = "adminProfile.id", key = "#id")
     @Transactional(readOnly = true)
     @Override
     public AdminProfile findById(Long id) {
         return adminProfileRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("admin profile not found "));
+                .orElseThrow(() -> new ResourceNotFoundException("admin profile not found "));
     }
 
     @Transactional(readOnly = true)
@@ -59,11 +66,13 @@ public class AdminProfileServiceImpl implements AdminProfileService {
         return adminProfileRepository.findAll(pageable);
     }
 
+    @CacheEvict(value = "adminProfile.id", key = "#id")
     @Override
     public void deleteById(Long id) {
-        if(!adminProfileRepository.existsById(id)){
-            throw AppException.of("admin profile don't exist");
-        }
-        adminProfileRepository.deleteById(id);
+        AdminProfile adminProfile = adminProfileRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("admin profile not been found " + id));
+
+        adminProfileRepository.delete(adminProfile);
+        log.info("admin profile are been delete");
     }
 }

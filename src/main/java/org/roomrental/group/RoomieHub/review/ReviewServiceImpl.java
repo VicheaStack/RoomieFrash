@@ -1,12 +1,16 @@
+
 package org.roomrental.group.RoomieHub.review;
 
 import lombok.extern.slf4j.Slf4j;
 import org.roomrental.group.RoomieHub.booking.Booking;
+import org.roomrental.group.RoomieHub.exception.ResourceNotFoundException;
 import org.roomrental.group.RoomieHub.room.Room;
 import org.roomrental.group.RoomieHub.user.User;
 import org.roomrental.group.RoomieHub.booking.BookingRepository;
 import org.roomrental.group.RoomieHub.room.RoomRepository;
 import org.roomrental.group.RoomieHub.user.UserRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -32,16 +36,17 @@ public class ReviewServiceImpl implements ReviewService {
         this.bookingRepository = bookingRepository;
     }
 
+    @CacheEvict(value = "review.id", key = "#result.reviewId", condition = "#result != null")
     @Override
     public Review create(Review review, Long renterId, Long roomId, Long bookingId) {
         User renter = userRepository.findById(renterId)
-                .orElseThrow(() -> new RuntimeException("Renter not found with id: " + renterId));
+                .orElseThrow(() -> new ResourceNotFoundException("Renter not found with id: " + renterId));
 
         Room room = roomRepository.findById(roomId)
-                .orElseThrow(() -> new RuntimeException("Room not found with id: " + roomId));
+                .orElseThrow(() -> new ResourceNotFoundException("Room not found with id: " + roomId));
 
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new RuntimeException("Booking not found with id: " + bookingId));
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + bookingId));
 
         review.setRenter(renter);
         review.setRoom(room);
@@ -53,10 +58,11 @@ public class ReviewServiceImpl implements ReviewService {
         return saved;
     }
 
+    @CacheEvict(value = "review.id", key = "#id")
     @Override
     public Review update(Review review, Long id) {
         Review existing = reviewRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Review not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Review not found with id: " + id));
 
         if (review.getTitle() != null) existing.setTitle(review.getTitle());
         if (review.getComment() != null) existing.setComment(review.getComment());
@@ -69,11 +75,12 @@ public class ReviewServiceImpl implements ReviewService {
         return saved;
     }
 
+    @Cacheable(value = "review.id", key = "#id")
     @Transactional(readOnly = true)
     @Override
     public Review findById(Long id) {
         return reviewRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Review not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Review not found with id: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -82,10 +89,11 @@ public class ReviewServiceImpl implements ReviewService {
         return reviewRepository.findAll(pageable);
     }
 
+    @CacheEvict(value = "review.id", key = "#id")
     @Override
     public void deleteById(Long id) {
         Review review = reviewRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Review not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Review not found with id: " + id));
 
         // Clear the reference from Booking to avoid cascade issue
         if (review.getBooking() != null) {

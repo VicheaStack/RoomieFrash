@@ -11,7 +11,7 @@ public interface RoomService {
     Room create(Room room, Long ownerId);
 
     Room update(Long id, Room room);
-    Optional<Room> findById(Long id);
+    Room findById(Long id);
     Page<Room> findAllRoom(Pageable pageable);
     void deleteById(Long id);
 }

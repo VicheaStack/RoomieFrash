@@ -1,9 +1,11 @@
 package org.roomrental.group.RoomieHub.system;
 
-import org.roomrental.group.RoomieHub.exception.AppException;
+import org.roomrental.group.RoomieHub.exception.ResourceNotFoundException;
 import org.roomrental.group.RoomieHub.user.User;
 import org.roomrental.group.RoomieHub.user.UserRepository;
 import org.springframework.stereotype.Service;
+
+import java.util.NoSuchElementException;
 
 @Service
 public class SystemSettingServiceImpl implements SystemSettingService {
@@ -41,7 +43,7 @@ public class SystemSettingServiceImpl implements SystemSettingService {
 
     private SystemSetting getSetting(String key) {
         return repository.findBySettingKey(key)
-                .orElseThrow(() -> new RuntimeException("Setting not found: " + key));
+                .orElseThrow(() -> new ResourceNotFoundException("Setting not found: " + key));
     }
 
     // 🔹 CREATE
@@ -50,7 +52,7 @@ public class SystemSettingServiceImpl implements SystemSettingService {
     public SystemSetting create(SystemSetting setting) {
 
         if (repository.existsBySettingKey(setting.getSettingKey())) {
-            throw AppException.of("Setting already exists: " + setting.getSettingKey());
+            throw new ResourceNotFoundException("Setting already exists: " + setting.getSettingKey());
         }
 
         return repository.save(setting);
@@ -62,13 +64,13 @@ public class SystemSettingServiceImpl implements SystemSettingService {
     public SystemSetting update(String key, String value, Long userId) {
 
         SystemSetting setting = repository.findBySettingKey(key)
-                .orElseThrow(() -> new RuntimeException("Setting not found: " + key));
+                .orElseThrow(() -> new ResourceNotFoundException("Setting not found: " + key));
 
         setting.setSettingValue(value);
 
         if (userId != null) {
             User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found"));
             setting.setUpdatedBy(user);
         }
 
