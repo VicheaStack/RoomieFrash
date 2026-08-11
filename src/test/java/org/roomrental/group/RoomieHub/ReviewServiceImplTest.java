@@ -28,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-@Disabled("Reason for disabling (optional)")
 @ExtendWith(MockitoExtension.class)
 class ReviewServiceImplTest {
 

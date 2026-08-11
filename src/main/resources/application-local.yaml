@@ -1,10 +1,9 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/RoomieHub}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:newpassword}
+    url: jdbc:postgresql://localhost:5432/RoomieHub
+    username: vicheasql
+    password: vichea123
     driver-class-name: org.postgresql.Driver
-
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
