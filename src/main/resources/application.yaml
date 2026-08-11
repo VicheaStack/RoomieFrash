@@ -1,4 +1,10 @@
 spring:
+  config:
+    import: file:./.env[.properties]
+
+  profiles:
+    active: local
+
   application:
     name: roomiehub
 
@@ -6,13 +12,12 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
         jdbc:
           batch_size: 20
 
   flyway:
-    enabled: true
+    enabled: false
     baseline-on-migrate: true
     validate-on-migrate: true
 
@@ -27,7 +32,6 @@ spring:
               - openid
               - profile
               - email
-
         provider:
           google:
             issuer-uri: https://accounts.google.com
@@ -45,10 +49,10 @@ spring:
     compose:
       enabled: false
 
-cloudinary:
-  cloud-name: ${CLOUDINARY_CLOUD_NAME}
-  api-key: ${CLOUDINARY_API_KEY}
-  api-secret: ${CLOUDINARY_API_SECRET}
+  cloudinary:
+    cloud-name: ${CLOUDINARY_CLOUD_NAME}
+    api-key: ${CLOUDINARY_API_KEY}
+    api-secret: ${CLOUDINARY_API_SECRET}
 
 server:
   port: 8081
@@ -59,6 +63,5 @@ logging:
     org.springframework.web: INFO
     org.hibernate: WARN
     org.roomrental.group.RoomieHub: DEBUG
-
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

@@ -25,6 +25,8 @@ public interface UserMapper {
     @Mapping(target = "notifications", ignore = true)
     @Mapping(target = "favoriteRooms", ignore = true)
     @Mapping(target = "receivedMessages", ignore = true)
+    @Mapping(target = "provider", ignore = true)
+    @Mapping(target = "providerId", ignore = true)
     User toEntity(UserRequestDTO dto);
 
     // Helper method
