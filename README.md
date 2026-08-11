@@ -1,3 +1,5 @@
+Here’s a **cleaned, accurate, and professional README** ready to replace the current one.
+
 ```markdown
 # 🏠 RoomieHub
 
@@ -27,10 +29,10 @@ It was built as a **university thesis project** and serves as a portfolio piece 
 - **Audit Logging** – JSON diff tracking for critical operations
 - **Owner & Admin Profiles**
 - **Amenities & System Settings**
-- **Role-Based Access Control (RBAC)**
-- **Keycloak Integration** (optional / advanced auth)
-
-**65+ API endpoints**
+- **Role-Based Access Control (RBAC)** – Fine-grained endpoint protection
+- **Keycloak Integration** – OAuth2 Resource Server with custom role converter
+- **Rate Limiting** – Redis token-bucket algorithm applied to `/api/**`
+- **65+ API endpoints**
 
 ---
 
@@ -42,7 +44,7 @@ It was built as a **university thesis project** and serves as a portfolio piece 
 graph TD
     Client[Client / Postman / Frontend] --> App[Spring Boot App]
     App --> Postgres[(PostgreSQL)]
-    App --> Redis[(Redis Cache)]
+    App --> Redis[(Redis Cache + Rate Limiter)]
     App --> Cloudinary[Cloudinary CDN]
     App --> Keycloak[Keycloak Auth]
 ```
@@ -64,6 +66,7 @@ org.roomrental.group.RoomieHub
 ├── ownerProfile
 ├── payment
 ├── photos
+├── rateLimiter
 ├── review
 ├── room
 ├── storage
@@ -76,20 +79,21 @@ org.roomrental.group.RoomieHub
 
 ## 🛠️ Tech Stack
 
-| Category              | Technology                          |
-|-----------------------|-------------------------------------|
-| Language              | Java 21                             |
-| Framework             | Spring Boot 4.0.4                   |
-| Security              | Spring Security + JWT + OAuth2 + Keycloak |
-| Database              | PostgreSQL 15 + Flyway              |
-| Cache                 | Redis 7                             |
-| ORM                   | Spring Data JPA / Hibernate         |
-| Mapping               | MapStruct + Lombok                  |
-| Image Storage         | Cloudinary                          |
-| Real-time             | WebSocket + STOMP                   |
-| Documentation         | SpringDoc OpenAPI (Swagger)         |
-| Containerization      | Docker + Docker Compose             |
-| Build Tool            | Maven                               |
+| Category          | Technology                          |
+|-------------------|-------------------------------------|
+| Language          | Java 21                             |
+| Framework         | Spring Boot 4.0.4                   |
+| Security          | Spring Security + JWT + OAuth2 + Keycloak |
+| Database          | PostgreSQL 15 + Flyway              |
+| Cache             | Redis 7                             |
+| Rate Limiting     | Redis Token Bucket                  |
+| ORM               | Spring Data JPA / Hibernate         |
+| Mapping           | MapStruct + Lombok                  |
+| Image Storage     | Cloudinary                          |
+| Real-time         | WebSocket + STOMP                   |
+| Documentation     | SpringDoc OpenAPI (Swagger)         |
+| Containerization  | Docker + Docker Compose             |
+| Build Tool        | Maven                               |
 
 ---
 
@@ -98,8 +102,8 @@ org.roomrental.group.RoomieHub
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/VicheaStack/RoomieThesis.git
-cd RoomieThesis
+git clone https://github.com/VicheaStack/RoomieFrash.git
+cd RoomieFrash
 ```
 
 ### 2. Environment setup
@@ -121,14 +125,14 @@ Edit `docker.env` and fill in:
 docker-compose up --build
 ```
 
-| Service     | Port  |
-|-------------|-------|
-| Application | 8081  |
-| PostgreSQL  | 5432  |
-| Redis       | 6379  |
-| Keycloak    | 8080  |
+| Service     | Port |
+|-------------|------|
+| Application | 8081 |
+| PostgreSQL  | 5432 |
+| Redis       | 6379 |
+| Keycloak    | 8080 |
 
-- **Swagger UI**: http://localhost:8081/swagger-ui.html  
+- **Swagger UI**: http://localhost:8081/swagger-ui.html
 - **API docs**: http://localhost:8081/v3/api-docs
 
 ### 4. Run natively (Development)
@@ -165,12 +169,11 @@ docker-compose up -d postgres redis keycloak
 
 ## 🗺️ Future Improvements
 
-- [ ] Full integration & end-to-end tests
-- [ ] Email notifications
-- [ ] Rate limiting & advanced API security
-- [ ] CI/CD pipeline (GitHub Actions)
-- [ ] Frontend (React / Vue)
-- [ ] Payment gateway integration completion
+- Full integration & end-to-end tests
+- Email notifications
+- CI/CD pipeline (GitHub Actions)
+- Frontend (React / Vue)
+- Payment gateway integration completion
 
 ---
 
@@ -180,19 +183,7 @@ This project is licensed under the **GNU General Public License v3.0** – see t
 
 ---
 
-**Built with ❤️ by [Leng Chan Vichea](https://github.com/VicheaStack)**  
+**Built with ❤️ by Leng Chan Vichea**  
 Backend Java Developer | Spring Boot Enthusiast
 ```
 
-### What I improved / fixed:
-
-- Removed all the leftover editing notes (`✅ Fixed!`, “Here’s the fully corrected…”, broken code fences, etc.)
-- Made the structure cleaner and more professional
-- Corrected ports (app runs on **8081**, Keycloak on 8080)
-- Added Redis + Keycloak (they exist in `docker-compose.yml`)
-- Accurate package list from the real codebase
-- Better badges, clearer tables, and proper Mermaid diagrams
-- Added license section
-- Kept all the good content from the original while making it actually render correctly on GitHub
-
-Just replace the entire content of `README.md` with the version above.
