@@ -10,6 +10,8 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -19,51 +21,139 @@ public class PhotoServiceImpl implements PhotoService {
     private final PhotoRepository photoRepository;
     private final RoomRepository roomRepository;
 
-    @CacheEvict(value = "photo.id", key = "#result.photoId", condition = "#result != null")
+    @CacheEvict(
+            value = "photo.id",
+            key = "#result.photoId",
+            condition = "#result != null"
+    )
     @Override
-    public Photo create(Photo photo, Long roomId) {
-        Room room = roomRepository.findById(roomId)
-                .orElseThrow(() -> new ResourceNotFoundException("Room not found with id: " + roomId));
+    public Photo create(
+            Photo photo,
+            Long roomId
+    ) {
+
+        Room room = roomRepository
+                .findById(roomId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Room not found with id: " + roomId
+                        )
+                );
 
         photo.setRoom(room);
+
         Photo saved = photoRepository.save(photo);
-        log.info("Photo created with id: {}", saved.getPhotoId());
+
+        log.info(
+                "Photo created with id: {} for room: {}",
+                saved.getPhotoId(),
+                roomId
+        );
+
         return saved;
     }
 
-    @CacheEvict(value = "photo.id", key = "#id")
-    @Transactional
+    @CacheEvict(
+            value = "photo.id",
+            key = "#id"
+    )
     @Override
-    public Photo update(Photo photo, Long id) {
-        Photo existing = photoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Photo not found with id: " + id));
+    public Photo update(
+            Photo photo,
+            Long id
+    ) {
 
-        if (photo.getPhotoUrl() != null) existing.setPhotoUrl(photo.getPhotoUrl());
-        if (photo.getCaption() != null) existing.setCaption(photo.getCaption());
-        if (photo.getIsPrimary() != null) existing.setIsPrimary(photo.getIsPrimary());
-        if (photo.getDisplayOrder() != null) existing.setDisplayOrder(photo.getDisplayOrder());
+        Photo existing = photoRepository
+                .findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Photo not found with id: " + id
+                        )
+                );
 
-        Photo updated = photoRepository.save(existing);
-        log.info("Photo updated with id: {}", updated.getPhotoId());
+        if (photo.getPhotoUrl() != null) {
+            existing.setPhotoUrl(
+                    photo.getPhotoUrl()
+            );
+        }
+
+        if (photo.getCaption() != null) {
+            existing.setCaption(
+                    photo.getCaption()
+            );
+        }
+
+        if (photo.getIsPrimary() != null) {
+            existing.setIsPrimary(
+                    photo.getIsPrimary()
+            );
+        }
+
+        if (photo.getDisplayOrder() != null) {
+            existing.setDisplayOrder(
+                    photo.getDisplayOrder()
+            );
+        }
+
+        Photo updated =
+                photoRepository.save(existing);
+
+        log.info(
+                "Photo updated with id: {}",
+                updated.getPhotoId()
+        );
+
         return updated;
     }
 
-    @Cacheable(value = "photo.id", key = "#id")
+    @Cacheable(
+            value = "photo.id",
+            key = "#id"
+    )
     @Transactional(readOnly = true)
     @Override
     public Photo findById(Long id) {
-        return photoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Photo not found with id: " + id));
+
+        return photoRepository
+                .findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Photo not found with id: " + id
+                        )
+                );
     }
 
-    @CacheEvict(value = "photo.id", key = "#id")
-    @Transactional
+    @Transactional(readOnly = true)
+    @Override
+    public List<Photo> findByRoomId(Long roomId) {
+
+        return photoRepository
+                .findByRoom_RoomIdOrderByDisplayOrderAsc(
+                        roomId
+                );
+    }
+
+    @CacheEvict(
+            value = "photo.id",
+            key = "#id"
+    )
     @Override
     public void deleteById(Long id) {
-        Photo photo = photoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Photo not found with id: " + id));
+
+        Photo photo =
+                photoRepository
+                        .findById(id)
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "Photo not found with id: " + id
+                                )
+                        );
 
         photoRepository.delete(photo);
-        log.info("Photo deleted with id: {}", id);
+
+        log.info(
+                "Photo deleted with id: {}",
+                id
+        );
     }
 }
