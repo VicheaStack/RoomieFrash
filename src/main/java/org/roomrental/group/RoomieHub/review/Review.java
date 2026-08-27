@@ -2,22 +2,8 @@ package org.roomrental.group.RoomieHub.review;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.roomrental.group.RoomieHub.booking.Booking;
@@ -26,7 +12,6 @@ import org.roomrental.group.RoomieHub.user.User;
 
 import java.time.LocalDateTime;
 
-@Builder
 @Entity
 @Table(name = "reviews", indexes = {
         @Index(name = "idx_room", columnList = "room_id"),
@@ -35,7 +20,6 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class Review {
 
     @Id
@@ -67,15 +51,12 @@ public class Review {
     @Column(columnDefinition = "TEXT")
     private String ownerResponse;
 
-    @Builder.Default
     private Boolean isVerified = false;
 
-    @Builder.Default
     private Boolean isFlagged = false;
 
     private String flagReason;
 
-    @Builder.Default
     private Integer helpfulCount = 0;
 
     @CreationTimestamp
@@ -83,4 +64,26 @@ public class Review {
 
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+
+    // FIX: Builder placed cleanly on an All-Args constructor to handle default values safely
+    @Builder
+    public Review(Long reviewId, Room room, User renter, Booking booking, Integer rating,
+                  String title, String comment, String ownerResponse, Boolean isVerified,
+                  Boolean isFlagged, String flagReason, Integer helpfulCount,
+                  LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this.reviewId = reviewId;
+        this.room = room;
+        this.renter = renter;
+        this.booking = booking;
+        this.rating = rating;
+        this.title = title;
+        this.comment = comment;
+        this.ownerResponse = ownerResponse;
+        this.isVerified = isVerified != null ? isVerified : false;
+        this.isFlagged = isFlagged != null ? isFlagged : false;
+        this.flagReason = flagReason;
+        this.helpfulCount = helpfulCount != null ? helpfulCount : 0;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
 }

@@ -1,5 +1,7 @@
 package org.roomrental.group.RoomieHub.review;
 
+import org.roomrental.group.RoomieHub.user.UserResponseDTO;
+
 import java.time.LocalDateTime;
 
 public record ReviewResponseDTO(
@@ -16,6 +18,10 @@ public record ReviewResponseDTO(
         String flagReason,
         Integer helpfulCount,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+
+        // Profiles
+        UserResponseDTO renter,
+        UserResponseDTO owner
 ) {
 }
