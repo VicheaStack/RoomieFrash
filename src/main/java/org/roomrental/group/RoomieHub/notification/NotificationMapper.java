@@ -14,5 +14,5 @@ public interface NotificationMapper {
     @Mapping(target = "isRead", ignore = true)
     @Mapping(target = "readAt", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
-    Notification toEntity(NotificationRequestDTO notificationRequestDTO);
+    Notification toEntity(NotificationRequestDTO dto);
 }

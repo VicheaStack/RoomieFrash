@@ -7,5 +7,4 @@ public record NotificationRequestDTO(
         String message,
         String data,
         String actionUrl
-) {
-}
+) {}
