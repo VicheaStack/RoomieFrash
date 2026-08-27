@@ -68,13 +68,24 @@ public class Booking {
     @OneToOne(mappedBy = "booking", cascade = CascadeType.ALL)
     private Payment payment;
 
-    @OneToOne(mappedBy = "booking")
+    // FIX: Added Cascade Type ALL and orphanRemoval to sync state changes automatically
+    @Setter(AccessLevel.NONE) // Prevents Lombok from overwriting our custom setter
+    @OneToOne(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Review review;
 
-    // ---------- NEW: link to a conversation ----------
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "conversation_id")
     private Conversation conversation;
 
-    // removed: @OneToMany(mappedBy = "booking") List<Message> messages
+    // FIX: Synchronization helper method to prevent dirty-checking conflicts
+    public void setReview(Review review) {
+        if (review == null) {
+            if (this.review != null) {
+                this.review.setBooking(null); // Clear reference on the owning side
+            }
+        } else {
+            review.setBooking(this); // Force child (owning side) to point to this parent
+        }
+        this.review = review; // Set the inverse side
+    }
 }

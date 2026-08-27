@@ -3,14 +3,21 @@ package org.roomrental.group.RoomieHub.booking;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = {org.roomrental.group.RoomieHub.user.UserMapper.class})
 public interface BookingMapper {
+
+    @Mapping(source = "renter", target = "tenant")
+    @Mapping(source = "room.owner", target = "owner")
 
     @Mapping(source = "room.roomId", target = "roomId")
     @Mapping(source = "renter.userId", target = "renterId")
     @Mapping(source = "payment.paymentId", target = "paymentId")
     @Mapping(source = "review.reviewId", target = "reviewId")
-    @Mapping(target = "status", expression = "java(booking.getStatus() != null ? booking.getStatus().name() : null)")
+
+    @Mapping(
+            target = "status",
+            expression = "java(booking.getStatus() != null ? booking.getStatus().name() : null)"
+    )
     BookingResponseDTO toDTO(Booking booking);
 
     @Mapping(target = "bookingId", ignore = true)
