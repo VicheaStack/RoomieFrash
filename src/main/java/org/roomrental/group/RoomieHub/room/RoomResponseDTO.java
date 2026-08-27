@@ -1,5 +1,8 @@
 package org.roomrental.group.RoomieHub.room;
 
+import org.roomrental.group.RoomieHub.photos.PhotoResponseDTO;
+import org.roomrental.group.RoomieHub.amenity.AmenityResponseDTO; // 👈 Make sure this is imported
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -22,7 +25,10 @@ public record RoomResponseDTO(
         Integer totalViews,
         Integer totalBookings,
         Double averageRating,
-        List<Long> amenityIds,
+
+        // 💻 CHANGE THIS EXACT LINE RIGHT HERE:
+        List<AmenityResponseDTO> amenities, // 👈 Rename to amenities and use the DTO type!
+        List<PhotoResponseDTO> photos,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
