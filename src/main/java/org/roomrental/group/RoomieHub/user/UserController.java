@@ -1,7 +1,12 @@
 package org.roomrental.group.RoomieHub.user;
 
+import org.apache.coyote.Response;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,52 +22,87 @@ public class UserController {
         this.userMapper = userMapper;
     }
 
-    // Create a new user
+    @PostMapping("/admin")
+    public ResponseEntity<UserResponseDTO> createAdmin(
+            @RequestBody UserRequestDTO userRequestDTO) {
+
+        User entity = userMapper.toEntity(userRequestDTO);
+        User created = userService.create(entity, UserRole.ADMIN);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(userMapper.toDTO(created));
+    }
+
     @PostMapping("/owner")
-    public ResponseEntity<UserResponseDTO> createOwner(@RequestBody UserRequestDTO userRequestDTO) {
+    public ResponseEntity<UserResponseDTO> createOwner(
+            @RequestBody UserRequestDTO userRequestDTO) {
+
         User entity = userMapper.toEntity(userRequestDTO);
         User created = userService.create(entity, UserRole.OWNER);
-        UserResponseDTO dto = userMapper.toDTO(created);
-        return ResponseEntity.status(HttpStatus.CREATED).body(dto);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(userMapper.toDTO(created));
     }
 
     @PostMapping("/tenant")
-    public ResponseEntity<UserResponseDTO> createTenant(@RequestBody UserRequestDTO userRequestDTO) {
+    public ResponseEntity<UserResponseDTO> createTenant(
+            @RequestBody UserRequestDTO userRequestDTO) {
+
         User entity = userMapper.toEntity(userRequestDTO);
         User created = userService.create(entity, UserRole.RENTER);
-        UserResponseDTO dto = userMapper.toDTO(created);
-        return ResponseEntity.status(HttpStatus.CREATED).body(dto);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(userMapper.toDTO(created));
     }
 
-//    @PostMapping
-//    public ResponseEntity<UserResponseDTO> create(@RequestBody UserRequestDTO userRequestDTO) {
-//        User payment = userMapper.toEntity(userRequestDTO);
-//        User created = userService.create(payment, UserRole.OWNER);
-//        UserResponseDTO dto = userMapper.toDTO(created);
-//        return ResponseEntity.status(HttpStatus.CREATED).body(dto);
-//    }
-
-    // Get a user by ID
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> findById(@PathVariable Long id) {
+    public ResponseEntity<UserResponseDTO> findById(
+            @PathVariable Long id) {
+
         User user = userService.findById(id);
-        UserResponseDTO dto = userMapper.toDTO(user);
-        return ResponseEntity.ok(dto);
+
+        return ResponseEntity.ok(userMapper.toDTO(user));
     }
 
-    // Update an existing user
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> updateUser(@PathVariable Long id, @RequestBody UserRequestDTO userRequestDTO) {
+    public ResponseEntity<UserResponseDTO> updateUser(
+            @PathVariable Long id,
+            @RequestBody UserRequestDTO userRequestDTO) {
+
         User entity = userMapper.toEntity(userRequestDTO);
         User updated = userService.updateUser(id, entity);
-        UserResponseDTO dto = userMapper.toDTO(updated);
-        return ResponseEntity.ok(dto);
+
+        return ResponseEntity.ok(userMapper.toDTO(updated));
     }
 
-    // Delete a user by ID
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteById(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteById(
+            @PathVariable Long id) {
+
         userService.deleteById(id);
+
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping
+    public ResponseEntity<Page<UserResponseDTO>> findAllUser(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+
+        Pageable pageable = PageRequest.of(page, size);
+        Page<User> all = userService.findAll(pageable);
+        Page<UserResponseDTO> response = all.map(userMapper::toDTO);
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{id}/active-status")
+    public ResponseEntity<UserResponseDTO> updateActiveStatus(@PathVariable Long id,
+                                                              @RequestParam boolean isActive){
+        User user = userService.updateActiveStatus(id, isActive);
+        UserResponseDTO dto = userMapper.toDTO(user);
+        return ResponseEntity.ok(dto);
     }
 }

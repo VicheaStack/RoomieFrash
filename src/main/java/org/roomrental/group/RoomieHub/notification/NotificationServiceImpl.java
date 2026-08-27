@@ -1,18 +1,13 @@
 package org.roomrental.group.RoomieHub.notification;
 
-import lombok.extern.slf4j.Slf4j;
-import org.roomrental.group.RoomieHub.exception.ResourceNotFoundException;
 import org.roomrental.group.RoomieHub.user.User;
 import org.roomrental.group.RoomieHub.user.UserRepository;
-import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.NoSuchElementException;
-
-@Slf4j
 @Service
-@Transactional
 public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
@@ -25,23 +20,66 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    public Notification create(Notification notification, Long userId) {
+    @Transactional
+    public Notification create(Long userId, String type, String title, String message, String actionUrl) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
-        notification.setUser(user);
-        Notification saved = notificationRepository.save(notification);
-        log.info("Notification created for user {}: {}", userId, saved.getNotificationId());
-        return saved;
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+
+        Notification notification = Notification.builder()
+                .user(user)
+                .type(type)
+                .title(title)
+                .message(message)
+                .actionUrl(actionUrl)
+                .isRead(false)
+                .build();
+
+        return notificationRepository.save(notification);
     }
 
-    @CacheEvict(value = "notification.id", key = "#id")
-    @Transactional
     @Override
-    public void deleteById(Long id) {
-        Notification notification = notificationRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Notification are been delete!"));
+    @Transactional
+    public Notification create(Notification notification, Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
 
-        notificationRepository.delete(notification);
-        log.info("Notification deleted");
+        notification.setUser(user);
+        notification.setIsRead(false);
+
+        return notificationRepository.save(notification);
+    }
+
+    @Override
+    public Page<Notification> getMyNotifications(Long userId, Pageable pageable) {
+        return notificationRepository.findByUser_UserIdOrderByCreatedAtDesc(userId, pageable);
+    }
+
+    @Override
+    public long getUnreadCount(Long userId) {
+        return notificationRepository.countByUser_UserIdAndIsReadFalse(userId);
+    }
+
+    @Override
+    @Transactional
+    public void markAsRead(Long notificationId, Long userId) {
+        int updated = notificationRepository.markAsRead(notificationId, userId);
+        if (updated == 0) {
+            throw new RuntimeException("Notification not found or access denied");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void markAllAsRead(Long userId) {
+        notificationRepository.markAllAsRead(userId);
+    }
+
+    @Override
+    @Transactional
+    public void deleteById(Long id) {
+        if (!notificationRepository.existsById(id)) {
+            throw new RuntimeException("Notification not found");
+        }
+        notificationRepository.deleteById(id);
     }
 }

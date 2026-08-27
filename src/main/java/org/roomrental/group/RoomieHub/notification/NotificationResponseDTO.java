@@ -13,5 +13,4 @@ public record NotificationResponseDTO(
         LocalDateTime readAt,
         String actionUrl,
         LocalDateTime createdAt
-) {
-}
+) {}

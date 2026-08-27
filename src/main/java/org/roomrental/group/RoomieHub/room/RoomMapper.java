@@ -1,25 +1,28 @@
 package org.roomrental.group.RoomieHub.room;
 
-import org.mapstruct.*;
-import org.roomrental.group.RoomieHub.amenity.Amenity;   // import if not already
-
-import java.util.List;
-import java.util.stream.Collectors;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.roomrental.group.RoomieHub.amenity.Amenity;
+import org.roomrental.group.RoomieHub.amenity.AmenityResponseDTO;
+import org.roomrental.group.RoomieHub.photos.Photo;
+import org.roomrental.group.RoomieHub.photos.PhotoResponseDTO;
 
 @Mapper(componentModel = "spring")
 public interface RoomMapper {
 
     @Mapping(source = "owner.userId", target = "ownerId")
-    @Mapping(target = "status", expression = "java(mapStatusToString(room.getStatus()))")
-    @Mapping(source = "amenities", target = "amenityIds", qualifiedByName = "mapAmenitiesToIds")
     RoomResponseDTO toDTO(Room room);
+
+    PhotoResponseDTO photoToDTO(Photo photo);
+
+    AmenityResponseDTO amenityToDTO(Amenity amenity);
 
     @Mapping(target = "roomId", ignore = true)
     @Mapping(target = "owner", ignore = true)
     @Mapping(target = "photos", ignore = true)
     @Mapping(target = "bookings", ignore = true)
     @Mapping(target = "reviews", ignore = true)
-    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "status", ignore = true)          // set default in service
     @Mapping(target = "amenities", ignore = true)
     @Mapping(target = "totalViews", ignore = true)
     @Mapping(target = "totalBookings", ignore = true)
@@ -27,18 +30,4 @@ public interface RoomMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     Room toEntity(RoomRequestDTO dto);
-
-    default String mapStatusToString(RoomStatus status) {
-        return status != null ? status.name() : null;
-    }
-
-    @Named("mapAmenitiesToIds")
-    default List<Long> mapAmenitiesToIds(List<Amenity> amenities) {
-        if (amenities == null) {
-            return List.of();
-        }
-        return amenities.stream()
-                .map(Amenity::getAmenityId)
-                .collect(Collectors.toList());
-    }
 }

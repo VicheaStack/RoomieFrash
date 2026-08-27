@@ -1,8 +1,8 @@
-version: '3.8'
-
 services:
+
   postgres:
     image: postgres:15-alpine
+    container_name: roomiehub-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: RoomieHub
@@ -22,6 +22,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    container_name: roomiehub-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -37,8 +38,7 @@ services:
     image: quay.io/keycloak/keycloak:26.7.0
     container_name: roomiehub-keycloak
     restart: unless-stopped
-    command:
-      - start-dev
+    command: start-dev
     ports:
       - "8080:8080"
     environment:
@@ -48,23 +48,30 @@ services:
       - roomiehub-network
 
   app:
-    image: vicheadev/roomiehub-app:latest   # ← use your pushed image
+    image: vicheadev/roomiehub-app:latest
+    container_name: roomiehub-app
     restart: unless-stopped
     ports:
-      - "8081:8081"                         # ← changed from 8082 to standard 8080 (optional)
+      - "8081:8081"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     environment:
-      # added docker this line below to tell spring boot to use your docker properties
       SPRING_PROFILES_ACTIVE: docker
+
       DB_URL: jdbc:postgresql://postgres:5432/RoomieHub
       DB_USERNAME: postgres
       DB_PASSWORD: newpassword
+
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/master
+
     env_file:
       - docker.env
     networks:

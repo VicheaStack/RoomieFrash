@@ -6,7 +6,6 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface PhotoMapper {
 
-    @Mapping(source = "room.roomId", target = "roomId")
     PhotoResponseDTO toDTO(Photo photo);
 
     @Mapping(target = "photoId", ignore = true)

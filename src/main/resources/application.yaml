@@ -8,6 +8,11 @@ spring:
   application:
     name: roomiehub
 
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 150MB
+
   jpa:
     open-in-view: false
     properties:
@@ -32,9 +37,23 @@ spring:
               - openid
               - profile
               - email
+
+          keycloak:
+            client-id: ${KEYCLOAK_CLIENT_ID:roomiehub-frontend}
+            client-secret: ${KEYCLOAK_CLIENT_SECRET}
+            scope:
+              - openid
+              - profile
+              - email
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/keycloak"
+
         provider:
           google:
             issuer-uri: https://accounts.google.com
+
+          keycloak:
+            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/master}
 
       resourceserver:
         jwt:
@@ -62,6 +81,8 @@ logging:
     root: INFO
     org.springframework.web: INFO
     org.hibernate: WARN
+    org.hibernate.SQL: DEBUG          # <-- ADD
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
     org.roomrental.group.RoomieHub: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

@@ -2,6 +2,7 @@ package org.roomrental.group.RoomieHub.room;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.roomrental.group.RoomieHub.booking.Booking;
@@ -16,10 +17,10 @@ import java.util.List;
 
 @Entity
 @Table(name = "rooms",
-uniqueConstraints = {
-        @UniqueConstraint(name = "uk_room_owner_title",
-        columnNames = {"owner_id", "title"})
-})
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_room_owner_title", columnNames = {"owner_id", "title"})
+        })
+@Check(constraints = "status IN ('AVAILABLE', 'FULL', 'BOOKED', 'MAINTENANCE', 'INACTIVE')")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -81,11 +82,12 @@ public class Room {
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Photo> photos = new ArrayList<>();
 
-    @ManyToMany
+    // 💻 UPDATE THIS LINE FOR AMENITIES
+    @ManyToMany(fetch = FetchType.EAGER) // 👈 ADD THIS SO HIBERNATE FETCHES THE 9 AMENITIES
     @JoinTable(
-        name = "room_amenities",
-        joinColumns = @JoinColumn(name = "room_id"),
-        inverseJoinColumns = @JoinColumn(name = "amenity_id")
+            name = "room_amenities",
+            joinColumns = @JoinColumn(name = "room_id"),
+            inverseJoinColumns = @JoinColumn(name = "amenity_id")
     )
     private List<Amenity> amenities = new ArrayList<>();
 

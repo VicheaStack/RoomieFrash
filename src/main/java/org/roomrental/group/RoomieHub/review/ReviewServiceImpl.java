@@ -1,111 +1,113 @@
-
 package org.roomrental.group.RoomieHub.review;
 
-import lombok.extern.slf4j.Slf4j;
+import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
 import org.roomrental.group.RoomieHub.booking.Booking;
-import org.roomrental.group.RoomieHub.exception.ResourceNotFoundException;
-import org.roomrental.group.RoomieHub.room.Room;
-import org.roomrental.group.RoomieHub.user.User;
 import org.roomrental.group.RoomieHub.booking.BookingRepository;
+import org.roomrental.group.RoomieHub.room.Room;
 import org.roomrental.group.RoomieHub.room.RoomRepository;
+import org.roomrental.group.RoomieHub.user.User;
 import org.roomrental.group.RoomieHub.user.UserRepository;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Slf4j
 @Service
-@Transactional
+@RequiredArgsConstructor
 public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewRepository reviewRepository;
-    private final UserRepository userRepository;
-    private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
+    private final RoomRepository roomRepository;
+    private final UserRepository userRepository;
 
-    public ReviewServiceImpl(ReviewRepository reviewRepository,
-                             UserRepository userRepository,
-                             RoomRepository roomRepository,
-                             BookingRepository bookingRepository) {
-        this.reviewRepository = reviewRepository;
-        this.userRepository = userRepository;
-        this.roomRepository = roomRepository;
-        this.bookingRepository = bookingRepository;
-    }
-
-    @CacheEvict(value = "review.id", key = "#result.reviewId", condition = "#result != null")
     @Override
+    @Transactional
     public Review create(Review review, Long renterId, Long roomId, Long bookingId) {
-        User renter = userRepository.findById(renterId)
-                .orElseThrow(() -> new ResourceNotFoundException("Renter not found with id: " + renterId));
+        // 1. Fetch parent relationships
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new EntityNotFoundException("Booking not found with ID: " + bookingId));
 
         Room room = roomRepository.findById(roomId)
-                .orElseThrow(() -> new ResourceNotFoundException("Room not found with id: " + roomId));
+                .orElseThrow(() -> new EntityNotFoundException("Room not found with ID: " + roomId));
 
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + bookingId));
+        User renter = userRepository.findById(renterId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + renterId));
 
-        review.setRenter(renter);
+        // 2. Map direct relationships to the Review (Owning Side)
         review.setRoom(room);
-        review.setBooking(booking);
+        review.setRenter(renter);
 
-        Review saved = reviewRepository.save(review);
-        log.info("Review created: id={}, room={}, renter={}, rating={}",
-                saved.getReviewId(), roomId, renterId, saved.getRating());
-        return saved;
+        // 3. Connect Review and Booking using the synchronization helper method
+        // This links both directions in memory perfectly before Hibernate flushes.
+        booking.setReview(review);
+
+        // 4. Save via the Parent (Booking) because CascadeType.ALL is configured.
+        // Saving the booking will automatically persist the child Review.
+        Booking savedBooking = bookingRepository.save(booking);
+
+        return savedBooking.getReview();
     }
 
-    @CacheEvict(value = "review.id", key = "#id")
     @Override
-    public Review update(Review review, Long id) {
-        Review existing = reviewRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Review not found with id: " + id));
+    @Transactional
+    public Review update(Review reviewDetails, Long id) {
+        Review existingReview = findById(id);
 
-        if (review.getTitle() != null) existing.setTitle(review.getTitle());
-        if (review.getComment() != null) existing.setComment(review.getComment());
-        if (review.getRating() != 0) existing.setRating(review.getRating());
-        if (review.getOwnerResponse() != null) existing.setOwnerResponse(review.getOwnerResponse());
-        if (review.getIsVerified() != null) existing.setIsVerified(review.getIsVerified());
+        // Update fields that are allowed to change
+        existingReview.setRating(reviewDetails.getRating());
+        existingReview.setTitle(reviewDetails.getTitle());
+        existingReview.setComment(reviewDetails.getComment());
+        existingReview.setIsFlagged(reviewDetails.getIsFlagged());
+        existingReview.setFlagReason(reviewDetails.getFlagReason());
+        existingReview.setOwnerResponse(reviewDetails.getOwnerResponse());
 
-        Review saved = reviewRepository.save(existing);
-        log.info("Review updated: {}", saved.getReviewId());
-        return saved;
+        return reviewRepository.save(existingReview);
     }
 
-    @Cacheable(value = "review.id", key = "#id")
+    @Override
     @Transactional(readOnly = true)
+    public Page<Review> findByRoom(Long roomId, Pageable pageable) {
+        return reviewRepository.findByRoom_RoomId(roomId, pageable);
+    }
+
     @Override
+    @Transactional(readOnly = true)
     public Review findById(Long id) {
         return reviewRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Review not found with id: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Review not found with ID: " + id));
     }
 
-    @Transactional(readOnly = true)
     @Override
+    @Transactional(readOnly = true)
     public Page<Review> findAll(Pageable pageable) {
         return reviewRepository.findAll(pageable);
     }
 
-    @CacheEvict(value = "review.id", key = "#id")
     @Override
+    @Transactional
     public void deleteById(Long id) {
-        Review review = reviewRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Review not found with id: " + id));
+        Review review = findById(id);
 
-        // Clear the reference from Booking to avoid cascade issue
+        // Break the relationship with Booking before deleting so Hibernate does not block it
         if (review.getBooking() != null) {
             review.getBooking().setReview(null);
         }
 
-        // Clear other relationships
-        review.setRoom(null);
-        review.setRenter(null);
-        review.setBooking(null);
-
         reviewRepository.delete(review);
-        log.info("Review deleted: {}", id);
+    }
+
+    @Override
+    @Transactional
+    public Review addOwnerResponse(Long reviewId, String ownerResponse) {
+        Review review = findById(reviewId);
+
+        if (ownerResponse == null || ownerResponse.trim().isEmpty()) {
+            throw new IllegalArgumentException("Owner response cannot be empty");
+        }
+
+        review.setOwnerResponse(ownerResponse.trim());
+        return reviewRepository.save(review);
     }
 }

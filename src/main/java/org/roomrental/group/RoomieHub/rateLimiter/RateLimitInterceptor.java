@@ -26,8 +26,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         }
 
         // 2. Define limits: 10 maximum tokens, refills at 2 tokens per second
-        int maxTokens = 10;
-        double refillRatePerSec = 2.0;
+        int maxTokens = 100;
+        double refillRatePerSec = 20.0;
 
         // 3. Ask the Redis Service for permission
         boolean allowed = rateLimiter.isAllowed(clientIp, maxTokens, refillRatePerSec);

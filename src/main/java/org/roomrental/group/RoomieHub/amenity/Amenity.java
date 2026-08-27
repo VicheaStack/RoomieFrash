@@ -1,5 +1,6 @@
 package org.roomrental.group.RoomieHub.amenity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -37,5 +38,6 @@ public class Amenity {
     private LocalDateTime createdAt;
 
     @ManyToMany(mappedBy = "amenities")
+    @JsonIgnore
     private List<Room> rooms = new ArrayList<>();
 }
